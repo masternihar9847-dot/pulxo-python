@@ -9,6 +9,7 @@ import { linter, lintGutter } from '@codemirror/lint';
 import { keymap } from '@codemirror/view';
 import { indentUnit } from '@codemirror/language';
 import { syntaxTree } from '@codemirror/language';
+import { Shield } from 'lucide-react';
 
 // Custom Python Autocompletion Logic
 const pythonKeywords = [
@@ -209,6 +210,7 @@ const styles = {
         backgroundColor: 'var(--bg-tertiary)',
         display: 'flex',
         alignItems: 'flex-end',
+        justifyContent: 'space-between',
         borderBottom: '1px solid var(--border-color)',
         paddingLeft: '16px',
         flexShrink: 0,

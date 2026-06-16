@@ -1,5 +1,4 @@
 import { useState, useEffect, useRef } from 'react';
-import { Panel, Group as PanelGroup, Separator as PanelResizeHandle } from 'react-resizable-panels';
 import './App.css';
 import Navbar from './components/Navbar';
 import Sidebar from './components/Sidebar';
@@ -14,8 +13,10 @@ import AuthModal from './components/AuthModal';
 import ProfileSetup from './components/ProfileSetup';
 import Profile from './components/Profile';
 import StudentDashboard from './components/StudentDashboard';
+import GamifiedLearning from './components/GamifiedLearning';
 import SqlWorkbench from './components/SqlWorkbench';
 import SaveModal from './components/SaveModal';
+import ExamBoosters from './components/ExamBoosters';
 import { auditCode } from './lib/logicGuard';
 import { db } from './lib/firebase';
 import { ref, push, set } from 'firebase/database';
@@ -25,7 +26,7 @@ function App() {
   const [isDarkMode, setIsDarkMode] = useState(false);
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const [activeTab, setActiveTab] = useState('Editor');
-  const [code, setCode] = useState(`# Welcome to Py Compiler X
+  const [code, setCode] = useState(`# Welcome to Sergio Ramos
 # Write your Python code here
 
 def calculate_fibonacci(n):
@@ -206,81 +207,89 @@ print(f"Fibonacci Sequence: {result}")
       </div>
 
       <div className="main-content">
-        <PanelGroup orientation="horizontal">
-          <Panel defaultSize={20} minSize={15} maxSize={40}>
-            <div className="sidebar-container" style={{ width: '100%', borderRight: 'none' }}>
-              <Sidebar
-                onNotesToggle={() => setActiveTab('Library')}
-                onPracticeToggle={() => setActiveTab('Practice')}
-                onSavedProgramsToggle={() => setActiveTab('Library')}
-                onDashboardToggle={() => setActiveTab('Dashboard')}
-                onFileSelect={() => setActiveTab('Editor')}
-                activeTab={activeTab}
-                language={selectedLanguage}
-              />
+        <div className="sidebar-container">
+            <Sidebar
+              onNotesToggle={() => setActiveTab('Library')}
+              onPracticeToggle={() => setActiveTab('Practice')}
+              onGamifiedToggle={() => setActiveTab('Gamified')}
+              onBoostersToggle={() => setActiveTab('Boosters')}
+              onSavedProgramsToggle={() => setActiveTab('Library')}
+              onDashboardToggle={() => setActiveTab('Dashboard')}
+              onFileSelect={() => setActiveTab('Editor')}
+              activeTab={activeTab}
+              language={selectedLanguage}
+            />
+        </div>
+
+        <div className="workspace-panel">
+          {activeTab === 'Library' ? (
+            <CloudLibrary
+              onEdit={(newCode) => {
+                setCode(newCode);
+                setActiveTab('Editor');
+              }}
+              onClose={() => setActiveTab('Editor')}
+            />
+          ) : activeTab === 'Practice' ? (
+            <Practice
+              onClose={() => setActiveTab('Editor')}
+            />
+          ) : activeTab === 'Gamified' ? (
+            <GamifiedLearning
+              onClose={() => setActiveTab('Editor')}
+            />
+          ) : activeTab === 'Boosters' ? (
+            <ExamBoosters
+              onClose={() => setActiveTab('Editor')}
+              onLoadCode={(newCode) => {
+                setCode(newCode);
+                setActiveTab('Editor');
+              }}
+            />
+          ) : activeTab === 'Profile' ? (
+            <Profile
+              onClose={() => setActiveTab('Editor')}
+            />
+          ) : activeTab === 'Dashboard' ? (
+            <StudentDashboard
+              onClose={() => setActiveTab('Editor')}
+            />
+          ) : (
+            <div className="workspace-main" style={{ height: '100%' }}>
+              {selectedLanguage === 'SQL' ? (
+                <SqlWorkbench
+                  initialCode={code}
+                  onSave={(newCode) => setCode(newCode)}
+                />
+              ) : (
+                <>
+                  <div className="editor-section">
+                    <Editor
+                      ref={editorRef}
+                      isDarkMode={isDarkMode}
+                      code={code}
+                      setCode={setCode}
+                      onRun={handleRun}
+                      language={selectedLanguage}
+                    />
+                  </div>
+
+                  <div className="output-section">
+                    <BottomPanel
+                      output={terminalOutput}
+                      onClear={handleClearTerminal}
+                      isRunning={isRunning}
+                      executionTime={executionTime}
+                      onJumpToLine={handleJumpToLine}
+                      problems={problems}
+                      onApplyFix={handleApplyFix}
+                    />
+                  </div>
+                </>
+              )}
             </div>
-          </Panel>
-
-          <PanelResizeHandle className="resize-handle" />
-
-          <Panel>
-            {activeTab === 'Library' ? (
-              <CloudLibrary
-                onEdit={(newCode) => {
-                  setCode(newCode);
-                  setActiveTab('Editor');
-                }}
-                onClose={() => setActiveTab('Editor')}
-              />
-            ) : activeTab === 'Practice' ? (
-              <Practice
-                onClose={() => setActiveTab('Editor')}
-              />
-            ) : activeTab === 'Profile' ? (
-              <Profile
-                onClose={() => setActiveTab('Editor')}
-              />
-            ) : activeTab === 'Dashboard' ? (
-              <StudentDashboard
-                onClose={() => setActiveTab('Editor')}
-              />
-            ) : (
-              <div className="workspace-main" style={{ height: '100%' }}>
-                {selectedLanguage === 'SQL' ? (
-                  <SqlWorkbench
-                    initialCode={code}
-                    onSave={(newCode) => setCode(newCode)}
-                  />
-                ) : (
-                  <>
-                    <div className="editor-section">
-                      <Editor
-                        ref={editorRef}
-                        isDarkMode={isDarkMode}
-                        code={code}
-                        setCode={setCode}
-                        onRun={handleRun}
-                        language={selectedLanguage}
-                      />
-                    </div>
-
-                    <div className="output-section">
-                      <BottomPanel
-                        output={terminalOutput}
-                        onClear={handleClearTerminal}
-                        isRunning={isRunning}
-                        executionTime={executionTime}
-                        onJumpToLine={handleJumpToLine}
-                        problems={problems}
-                        onApplyFix={handleApplyFix}
-                      />
-                    </div>
-                  </>
-                )}
-              </div>
-            )}
-          </Panel>
-        </PanelGroup>
+          )}
+        </div>
       </div>
 
       <AuthModal

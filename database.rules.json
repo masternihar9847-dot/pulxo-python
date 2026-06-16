@@ -4,7 +4,43 @@
     "users": {
       "$uid": {
         ".read": "$uid === auth.uid",
-        ".write": "$uid === auth.uid"
+        ".write": "$uid === auth.uid",
+        "gamified_progress": {
+          "xp": {
+            ".validate": "newData.isNumber() && newData.val() >= 0"
+          },
+          "streak": {
+            ".validate": "newData.isNumber() && newData.val() >= 0"
+          },
+          "solved": {
+            "$puzzleId": {
+              ".validate": "newData.val() === true"
+            }
+          },
+          "lastActiveDate": {
+            ".validate": "newData.isString()"
+          }
+        },
+        "boosters_progress": {
+          "solved_bugs": {
+            "$bugId": {
+              ".validate": "newData.val() === true"
+            }
+          },
+          "flashcards_completed": {
+            ".validate": "newData.isNumber() && newData.val() >= 0"
+          }
+        }
+      }
+    },
+    "leaderboard": {
+      ".read": "auth !== null",
+      "$uid": {
+        ".write": "$uid === auth.uid",
+        ".validate": "newData.hasChildren(['name', 'xp', 'level'])",
+        "name": { ".validate": "newData.isString()" },
+        "xp": { ".validate": "newData.isNumber() && newData.val() >= 0" },
+        "level": { ".validate": "newData.isNumber() && newData.val() >= 1" }
       }
     }
   }

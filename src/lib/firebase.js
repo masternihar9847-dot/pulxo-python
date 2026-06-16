@@ -4,16 +4,15 @@ import { getDatabase } from "firebase/database";
 import { getAI, getGenerativeModel, GoogleAIBackend } from "firebase/ai";
 import { getAuth } from "firebase/auth";
 
-// Your web app's Firebase configuration
 const firebaseConfig = {
-    apiKey: "AIzaSyAYMaUPNlXjNwZTTZx-wG6ibLLouz9oG8Y",
-    authDomain: "pycompilerx.firebaseapp.com",
-    databaseURL: "https://pycompilerx-default-rtdb.firebaseio.com",
-    projectId: "pycompilerx",
-    storageBucket: "pycompilerx.firebasestorage.app",
-    messagingSenderId: "407564781368",
-    appId: "1:407564781368:web:8c4550b3e3009b5a54a3cd",
-    measurementId: "G-9TT95GJTBE"
+    apiKey: "AIzaSyAj_B_QgC_ZRs7hbRMfVWVYKGJKF_rNtaI",
+    authDomain: "sergio-ramos-e022b.firebaseapp.com",
+    databaseURL: "https://sergio-ramos-e022b-default-rtdb.firebaseio.com",
+    projectId: "sergio-ramos-e022b",
+    storageBucket: "sergio-ramos-e022b.firebasestorage.app",
+    messagingSenderId: "133180349396",
+    appId: "1:133180349396:web:e23e28e3709f82d6bfd441",
+    measurementId: "G-TS0NE59NCS"
 };
 
 // Initialize Firebase

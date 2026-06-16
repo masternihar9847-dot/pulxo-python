@@ -1,11 +1,11 @@
 import { useState, useEffect } from 'react';
-import { Tag, FileCode2, FilePlus, Terminal, GraduationCap, Archive, MoreHorizontal, BarChart2, Database } from 'lucide-react';
+import { Tag, FileCode2, FilePlus, Terminal, GraduationCap, Archive, MoreHorizontal, BarChart2, Database, Trophy, Sparkles } from 'lucide-react';
 import { db } from '../lib/firebase';
 import { ref, onValue, limitToLast, query } from 'firebase/database';
 import { useAuth } from '../context/AuthContext';
 import DatabaseSchema from './DatabaseSchema';
 
-const Sidebar = ({ onNotesToggle, onPracticeToggle, activeTab, onSavedProgramsToggle, onFileSelect, onDashboardToggle, language = 'Python' }) => {
+const Sidebar = ({ onNotesToggle, onPracticeToggle, onGamifiedToggle, onBoostersToggle, activeTab, onSavedProgramsToggle, onFileSelect, onDashboardToggle, language = 'Python' }) => {
     const { user } = useAuth();
     const [recentPrograms, setRecentPrograms] = useState([]);
 
@@ -29,17 +29,18 @@ const Sidebar = ({ onNotesToggle, onPracticeToggle, activeTab, onSavedProgramsTo
     }, [user]);
 
     return (
-        <div style={styles.sidebar}>
-            <div style={styles.section}>
-                <div style={styles.sectionHeader}>
-                    <span className="heading-sm">Explorer</span>
-                    <button className="btn-icon btn" style={{ padding: '4px' }}>
+        <div style={styles.sidebar} className="sidebar-main">
+            <div style={styles.section} className="sidebar-section">
+                <div style={styles.sectionHeader} className="sidebar-section-header">
+                    <span className="heading-sm sidebar-label">Explorer</span>
+                    <button className="btn-icon btn sidebar-btn" style={{ padding: '4px' }}>
                         <FilePlus size={16} />
                     </button>
                 </div>
 
-                <div style={styles.fileList}>
+                <div style={styles.fileList} className="sidebar-file-list">
                     <div
+                        className={`sidebar-file-item ${activeTab === 'Editor' ? 'active' : ''}`}
                         style={Object.assign({}, styles.fileItem, activeTab === 'Editor' ? styles.activeFileItem : {})}
                         onClick={() => onFileSelect && onFileSelect(language === 'SQL' ? 'query.sql' : 'main.py')}
                     >
@@ -48,66 +49,89 @@ const Sidebar = ({ onNotesToggle, onPracticeToggle, activeTab, onSavedProgramsTo
                         ) : (
                             <FileCode2 size={16} color="#3b82f6" />
                         )}
-                        <span>{language === 'SQL' ? 'query.sql' : 'main.py'}</span>
+                        <span className="sidebar-label">{language === 'SQL' ? 'query.sql' : 'main.py'}</span>
                     </div>
                     {language !== 'SQL' && (
                         <div
+                            className={`sidebar-file-item ${activeTab === 'Practice' ? 'active' : ''}`}
                             style={Object.assign({}, styles.fileItem, activeTab === 'Practice' ? styles.activeFileItem : {})}
                             onClick={onPracticeToggle}
                         >
                             <GraduationCap size={16} color="var(--text-secondary)" />
-                            <span>Practice</span>
+                            <span className="sidebar-label">Practice</span>
+                        </div>
+                    )}
+                    {language !== 'SQL' && (
+                        <div
+                            className={`sidebar-file-item ${activeTab === 'Gamified' ? 'active' : ''}`}
+                            style={Object.assign({}, styles.fileItem, activeTab === 'Gamified' ? styles.activeFileItem : {})}
+                            onClick={onGamifiedToggle}
+                        >
+                            <Trophy size={16} color="var(--text-secondary)" />
+                            <span className="sidebar-label">Gamified Learning</span>
+                        </div>
+                    )}
+                    {language !== 'SQL' && (
+                        <div
+                            className={`sidebar-file-item ${activeTab === 'Boosters' ? 'active' : ''}`}
+                            style={Object.assign({}, styles.fileItem, activeTab === 'Boosters' ? styles.activeFileItem : {})}
+                            onClick={onBoostersToggle}
+                        >
+                            <Sparkles size={16} color="var(--text-secondary)" />
+                            <span className="sidebar-label">Exam Boosters</span>
                         </div>
                     )}
                     {language === 'SQL' ? (
-                        <div style={{ marginTop: '16px', borderTop: '1px solid var(--border-color)', paddingTop: '16px' }}>
+                        <div style={{ marginTop: '16px', borderTop: '1px solid var(--border-color)', paddingTop: '16px' }} className="sidebar-schema-wrapper">
                             <DatabaseSchema />
                         </div>
                     ) : (
                         <>
                             <div
+                                className={`sidebar-file-item ${activeTab === 'Dashboard' ? 'active' : ''}`}
                                 style={Object.assign({}, styles.fileItem, activeTab === 'Dashboard' ? styles.activeFileItem : {})}
                                 onClick={() => onDashboardToggle && onDashboardToggle()}
                             >
                                 <BarChart2 size={16} color="var(--text-secondary)" />
-                                <span>Progress</span>
+                                <span className="sidebar-label">Progress</span>
                             </div>
                             <div
+                                className={`sidebar-file-item ${activeTab === 'Library' ? 'active' : ''}`}
                                 style={Object.assign({}, styles.fileItem, activeTab === 'Library' ? styles.activeFileItem : {})}
                                 onClick={() => onSavedProgramsToggle()}
                             >
                                 <Archive size={16} color="var(--text-secondary)" />
-                                <span>Cloud Library</span>
+                                <span className="sidebar-label">Cloud Library</span>
                             </div>
                         </>
                     )}
                 </div>
             </div>
 
-            <div style={styles.divider}></div>
+            <div style={styles.divider} className="sidebar-divider"></div>
 
-            <div style={styles.section}>
-                <div style={styles.sectionHeader}>
-                    <span className="heading-sm">Recent Activity</span>
+            <div style={styles.section} className="sidebar-section sidebar-activity-section">
+                <div style={styles.sectionHeader} className="sidebar-section-header">
+                    <span className="heading-sm sidebar-label">Recent Activity</span>
                 </div>
-                <div style={styles.savedList}>
+                <div style={styles.savedList} className="sidebar-saved-list">
                     {recentPrograms.length === 0 ? (
-                        <div style={{ fontSize: '11px', color: 'var(--text-muted)', textAlign: 'center', padding: '10px' }}>
+                        <div style={{ fontSize: '11px', color: 'var(--text-muted)', textAlign: 'center', padding: '10px' }} className="sidebar-label">
                             No programs saved yet.
                         </div>
                     ) : (
                         recentPrograms.map(p => (
-                            <div key={p.id} style={styles.savedItem} onClick={() => onSavedProgramsToggle()}>
+                            <div key={p.id} style={styles.savedItem} className="sidebar-saved-item" onClick={() => onSavedProgramsToggle()}>
                                 <Terminal size={12} color="var(--text-muted)" />
-                                <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                                <span className="sidebar-label" style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                                     {p.title}
                                 </span>
                             </div>
                         ))
                     )}
                     {recentPrograms.length > 0 && (
-                        <button style={styles.showAllBtn} onClick={onSavedProgramsToggle}>
-                            <MoreHorizontal size={14} /> View All Dashboard
+                        <button style={styles.showAllBtn} className="sidebar-show-all-btn" onClick={onSavedProgramsToggle}>
+                            <MoreHorizontal size={14} /> <span className="sidebar-label">View All Dashboard</span>
                         </button>
                     )}
                 </div>

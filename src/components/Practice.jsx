@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { ChevronDown, Play, CheckCircle2, XCircle, Trophy, BookOpen, Layout, Terminal, HelpCircle, Check, AlertTriangle, ChevronRight, Timer, History, Zap, BarChart3, RotateCcw, GraduationCap, Sparkles, Bot, Database } from 'lucide-react';
 import Editor from './Editor';
-import AIAssistant from './AIAssistant';
 import DatabaseSchema from './DatabaseSchema';
 import pythonEngine from '../lib/pythonEngine';
 import sqlEngine from '../lib/sqlEngine';
@@ -9,8 +8,28 @@ import { PRACTICE_TOPICS, PROBLEMS } from '../data/problems';
 import { db } from '../lib/firebase';
 import { ref, onValue, set, push, serverTimestamp } from 'firebase/database';
 import { useAuth } from '../context/AuthContext';
+
 const Practice = ({ onClose }) => {
-    const { user } = useAuth();
+    const { user, profile } = useAuth();
+    const [gamifiedXp, setGamifiedXp] = useState(0);
+    const [savedCount, setSavedCount] = useState(0);
+
+    useEffect(() => {
+        if (!user) return;
+        const gamifiedRef = ref(db, `users/${user.uid}/gamified_progress/xp`);
+        const unsubG = onValue(gamifiedRef, (snap) => {
+            setGamifiedXp(snap.val() || 0);
+        });
+        const programsRef = ref(db, `users/${user.uid}/saved_programs`);
+        const unsubP = onValue(programsRef, (snap) => {
+            const data = snap.val();
+            setSavedCount(data ? Object.keys(data).length : 0);
+        });
+        return () => {
+            unsubG();
+            unsubP();
+        };
+    }, [user]);
     const [selectedTopic, setSelectedTopic] = useState(PRACTICE_TOPICS[0]);
     const [selectedProblemIndex, setSelectedProblemIndex] = useState(0);
     const [code, setCode] = useState('');
@@ -23,7 +42,6 @@ const Practice = ({ onClose }) => {
     const [timerActive, setTimerActive] = useState(false);
     const [submissions, setSubmissions] = useState([]);
     const [activeResultTab, setActiveResultTab] = useState('Results'); // 'Results' | 'Console' | 'History' | 'Tutor'
-    const [isAIAssistantOpen, setIsAIAssistantOpen] = useState(false);
     const [isSolved, setIsSolved] = useState(false);
 
     const editorRef = useRef(null);
@@ -259,7 +277,20 @@ const Practice = ({ onClose }) => {
             onValue(solvedRef, (snapshot) => {
                 const solvedIds = snapshot.val() || [];
                 if (!solvedIds.includes(currentProblem.id)) {
-                    set(solvedRef, [...solvedIds, currentProblem.id]);
+                    const newSolved = [...solvedIds, currentProblem.id];
+                    set(solvedRef, newSolved);
+
+                    // Sync to global leaderboard instantly
+                    const totalXp = (newSolved.length * 100 + savedCount * 50) + gamifiedXp;
+                    const currentLevel = Math.floor(gamifiedXp / 60) + 1;
+                    const displayName = profile?.name || user.displayName || (user.email ? user.email.split('@')[0] : 'Student');
+                    if (displayName) {
+                        set(ref(db, `leaderboard/${user.uid}`), {
+                            name: displayName,
+                            xp: totalXp,
+                            level: currentLevel
+                        });
+                    }
                 }
             }, { onlyOnce: true });
         }
@@ -407,12 +438,6 @@ const Practice = ({ onClose }) => {
                         <div style={styles.actionsLeft}>
                             <button style={styles.runBtn} onClick={handleRun} disabled={isRunning || isSubmitting}>
                                 <Play size={16} fill="white" /> Run Code
-                            </button>
-                            <button
-                                style={{ ...styles.runBtn, borderColor: 'rgba(59, 130, 246, 0.4)', color: 'var(--color-primary)' }}
-                                onClick={() => setIsAIAssistantOpen(true)}
-                            >
-                                <Bot size={14} /> AI Logic Help
                             </button>
                         </div>
                         <button style={styles.submitBtn} onClick={handleSubmit} disabled={isRunning || isSubmitting}>
@@ -615,18 +640,6 @@ const Practice = ({ onClose }) => {
                 </div>
             </div>
 
-            <AIAssistant
-                isOpen={isAIAssistantOpen}
-                onClose={() => setIsAIAssistantOpen(false)}
-                currentCode={code}
-                language={language}
-                problemContext={{
-                    title: currentProblem.title,
-                    description: currentProblem.description,
-                    input_example: currentProblem.input_example,
-                    expected_output: currentProblem.output_example
-                }}
-            />
         </div >
     );
 };
@@ -651,6 +664,19 @@ const styles = {
     toolbarRight: { display: 'flex', alignItems: 'center', gap: '16px' },
     progressBadge: { display: 'flex', alignItems: 'center', gap: '8px', backgroundColor: '#fbbf241a', padding: '5px 12px', borderRadius: '14px', fontSize: '12px', fontWeight: '700', color: '#fbbf24', border: '1px solid #fbbf2433' },
     closeBtn: { background: 'none', border: 'none', color: '#a1a1aa', cursor: 'pointer', padding: '4px', display: 'flex' },
+    mockExamBtn: {
+        display: 'flex',
+        alignItems: 'center',
+        gap: '6px',
+        backgroundColor: 'rgba(59, 130, 246, 0.08)',
+        border: '1px solid rgba(59, 130, 246, 0.25)',
+        borderRadius: '14px',
+        padding: '5px 12px',
+        cursor: 'pointer',
+        transition: 'all 0.2s',
+        height: '28px',
+        marginRight: '8px'
+    },
     mainContent: { flex: 1, display: 'flex', overflow: 'hidden' },
     problemPanel: { width: '400px', borderRight: '1px solid #27272a', display: 'flex', flexDirection: 'column', backgroundColor: '#18181b' },
     problemHeader: { padding: '20px', borderBottom: '1px solid #27272a' },

@@ -21,62 +21,24 @@
 }
 
 .sidebar-container {
-  width: 100%;
+  width: var(--sidebar-width);
+  min-width: var(--sidebar-width);
+  max-width: var(--sidebar-width);
   height: 100%;
   border-right: 1px solid var(--border-color);
   background-color: var(--bg-secondary);
-  overflow: auto;
+  overflow-y: auto;
+  flex-shrink: 0;
+  transition: all 0.3s ease;
 }
 
-.resize-handle {
-  width: 6px;
-  background-color: transparent;
-  position: relative;
-  z-index: 20;
-  cursor: col-resize;
-  transition: background-color 0.2s;
-}
-
-.resize-handle::after {
-  content: "";
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 2px;
-  width: 2px;
-  background-color: transparent;
-  transition: background-color 0.2s;
-}
-
-.resize-handle:hover::after,
-.resize-handle[data-separator="active"]::after {
-  background-color: var(--color-primary);
-}
-
-.resize-handle-horizontal {
-  height: 6px;
-  width: 100%;
-  background-color: transparent;
-  position: relative;
-  z-index: 20;
-  cursor: row-resize;
-  transition: background-color 0.2s;
-}
-
-.resize-handle-horizontal::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 2px;
-  height: 2px;
-  background-color: transparent;
-  transition: background-color 0.2s;
-}
-
-.resize-handle-horizontal:hover::after,
-.resize-handle-horizontal[data-separator="active"]::after {
-  background-color: var(--color-primary);
+.workspace-panel {
+  flex: 1;
+  min-width: 0; /* Prevents long code lines or tabs from stretching flex item */
+  height: 100%;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
 }
 
 .workspace-main {
@@ -121,4 +83,82 @@
 
 .fadeIn {
   animation: fadeIn 0.3s ease-out;
+}
+
+/* Responsive adjustments for mobile viewports */
+@media (max-width: 768px) {
+  .sidebar-container {
+    width: 64px !important;
+    min-width: 64px !important;
+    max-width: 64px !important;
+  }
+
+  /* Hide textual descriptions in the sidebar */
+  .sidebar-container .sidebar-label,
+  .sidebar-container .heading-sm {
+    display: none !important;
+  }
+
+  /* Adjust spacers and padding for narrow sidebar */
+  .sidebar-main {
+    padding: 12px 0 !important;
+  }
+  
+  .sidebar-section {
+    padding: 0 8px !important;
+    align-items: center !important;
+  }
+
+  .sidebar-section-header {
+    justify-content: center !important;
+    margin-bottom: 8px !important;
+    width: 100% !important;
+  }
+
+  .sidebar-file-list {
+    align-items: center !important;
+    width: 100% !important;
+  }
+
+  .sidebar-file-item {
+    justify-content: center !important;
+    padding: 8px !important;
+    width: 44px !important;
+    height: 44px !important;
+    border-radius: var(--radius-md) !important;
+  }
+
+  .sidebar-divider {
+    margin: 12px 0 !important;
+  }
+
+  .sidebar-saved-list {
+    align-items: center !important;
+    width: 100% !important;
+  }
+
+  .sidebar-saved-item {
+    justify-content: center !important;
+    padding: 8px !important;
+    width: 40px !important;
+    height: 40px !important;
+    border-radius: var(--radius-md) !important;
+  }
+
+  .sidebar-show-all-btn {
+    width: 40px !important;
+    height: 40px !important;
+    padding: 0 !important;
+    border-radius: var(--radius-md) !important;
+    justify-content: center !important;
+  }
+
+  .sidebar-schema-wrapper {
+    display: none !important; /* Hide schema explorer on mobile to conserve space */
+  }
+
+  /* Make output terminal height smaller on mobile to leave space for editor */
+  .output-section {
+    height: 180px !important;
+  }
 }

@@ -8,7 +8,7 @@ const AIAssistant = ({ currentCode, problemContext, language, isOpen, onClose })
         {
             id: '1',
             role: 'assistant',
-            content: `Hey there! I'm your Py Compiler X ${language || 'Python'} Logic Assistant. Stuck on your ${language || 'Python'} code? Ask me anything about the logic, and I'll help you break it down!`,
+            content: `Hey there! I'm your Sergio Ramos ${language || 'Python'} Logic Assistant. Stuck on your ${language || 'Python'} code? Ask me anything about the logic, and I'll help you break it down!`,
             timestamp: new Date()
         }
     ]);
@@ -40,56 +40,120 @@ const AIAssistant = ({ currentCode, problemContext, language, isOpen, onClose })
         setIsLoading(true);
 
         try {
-            // Priority 1: Use the Firebase Prompt Template "logic_tutor"
-            let result;
+            let aiResponseText = "";
+            let directSuccess = false;
+
             try {
-                const template = getTemplateGenerativeModel(ai, "logic_tutor");
-                result = await template.generateContent({
-                    values: {
-                        problem_title: problemContext.title,
-                        problem_desc: problemContext.description,
-                        student_code: currentCode,
-                        user_query: currentQuery
+                // Priority 1: Use the Firebase Prompt Template "logic_tutor"
+                let result;
+                try {
+                    const template = getTemplateGenerativeModel(ai, "logic_tutor");
+                    result = await template.generateContent({
+                        values: {
+                            problem_title: problemContext.title,
+                            problem_desc: problemContext.description,
+                            student_code: currentCode,
+                            user_query: currentQuery
+                        }
+                    });
+                } catch (templateError) {
+                    console.warn("Template logic failed, trying direct fallback...", templateError);
+
+                    // Array of models to try in order of preference (Bleeding edge first)
+                    const modelsToTry = ["gemini-3-flash-preview", "gemini-2.0-flash", "gemini-2.0-pro-exp-02-05"];
+                    let lastError;
+
+                    for (const modelName of modelsToTry) {
+                        try {
+                            const isSql = (language || 'Python').toLowerCase() === 'sql';
+                            const model = getGenerativeModel(ai, { model: modelName });
+                            const prompt = `
+                                You are a high-precision ${isSql ? 'SQL (SQLite)' : 'Python'} Logic Assistant.
+                                Problem: ${problemContext.title}
+                                Context: ${problemContext.description}
+                                ${isSql ? 'SQL Query' : 'Code'}: ${currentCode}
+                                Question: ${currentQuery}
+                                Objective: Explain the ${isSql ? 'query' : 'logic'} fix without giving the full ${isSql ? 'query' : 'code'}. Be encouraging.
+                            `;
+                            result = await model.generateContent(prompt);
+                            if (result) break;
+                        } catch (e) {
+                            lastError = e;
+                            console.error(`Model ${modelName} failed:`, e);
+                            continue;
+                        }
                     }
-                });
-            } catch (templateError) {
-                console.warn("Template logic failed, trying direct fallback...", templateError);
 
-                // Array of models to try in order of preference (Bleeding edge first)
-                const modelsToTry = ["gemini-3-flash-preview", "gemini-2.0-flash", "gemini-2.0-pro-exp-02-05"];
-                let lastError;
+                    if (!result) throw lastError;
+                }
 
-                for (const modelName of modelsToTry) {
+                aiResponseText = result.response.text();
+                directSuccess = true;
+            } catch (sdkError) {
+                console.warn("Firebase Vertex AI SDK failed inside assistant. Falling back to direct API call...", sdkError);
+                
+                const isSql = (language || 'Python').toLowerCase() === 'sql';
+                const prompt = `
+                    You are a high-precision ${isSql ? 'SQL (SQLite)' : 'Python'} Logic Assistant.
+                    Problem: ${problemContext.title}
+                    Context: ${problemContext.description}
+                    ${isSql ? 'SQL Query' : 'Code'}: ${currentCode}
+                    Question: ${currentQuery}
+                    Objective: Explain the ${isSql ? 'query' : 'logic'} fix without giving the full ${isSql ? 'query' : 'code'}. Be encouraging.
+                `;
+
+                // Direct fetch fallback using the firebase config api key
+                const apiKey = "AIzaSyAj_B_QgC_ZRs7hbRMfVWVYKGJKF_rNtaI";
+                const directModels = ["gemini-1.5-flash", "gemini-1.5-pro", "gemini-2.0-flash"];
+                let lastFetchError = null;
+
+                for (const modelName of directModels) {
                     try {
-                        const isSql = (language || 'Python').toLowerCase() === 'sql';
-                        const model = getGenerativeModel(ai, { model: modelName });
-                        const prompt = `
-                            You are a high-precision ${isSql ? 'SQL (SQLite)' : 'Python'} Logic Assistant.
-                            Problem: ${problemContext.title}
-                            Context: ${problemContext.description}
-                            ${isSql ? 'SQL Query' : 'Code'}: ${currentCode}
-                            Question: ${currentQuery}
-                            Objective: Explain the ${isSql ? 'query' : 'logic'} fix without giving the full ${isSql ? 'query' : 'code'}. Be encouraging.
-                        `;
-                        result = await model.generateContent(prompt);
-                        if (result) break;
-                    } catch (e) {
-                        lastError = e;
-                        console.error(`Model ${modelName} failed:`, e);
-                        continue;
+                        const url = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${apiKey}`;
+                        const response = await fetch(url, {
+                            method: "POST",
+                            headers: {
+                                "Content-Type": "application/json"
+                            },
+                            body: JSON.stringify({
+                                contents: [
+                                    {
+                                        parts: [
+                                            {
+                                                text: prompt
+                                            }
+                                        ]
+                                    }
+                                ]
+                            })
+                        });
+
+                        if (!response.ok) {
+                            const errData = await response.json().catch(() => ({}));
+                            throw new Error(errData?.error?.message || `HTTP error ${response.status}`);
+                        }
+
+                        const data = await response.json();
+                        aiResponseText = data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || "";
+                        if (aiResponseText) {
+                            directSuccess = true;
+                            break;
+                        }
+                    } catch (fetchErr) {
+                        lastFetchError = fetchErr;
+                        console.warn(`Direct fetch for model ${modelName} in assistant failed:`, fetchErr);
                     }
                 }
 
-                if (!result) throw lastError;
+                if (!directSuccess) {
+                    throw new Error(`AI Assistant failed to connect: ${lastFetchError?.message || 'Unknown network error'}`);
+                }
             }
-
-            const response = result.response;
-            const text = response.text();
 
             const assistantMessage = {
                 id: (Date.now() + 1).toString(),
                 role: 'assistant',
-                content: text,
+                content: aiResponseText,
                 timestamp: new Date()
             };
 
@@ -200,7 +264,7 @@ const AIAssistant = ({ currentCode, problemContext, language, isOpen, onClose })
                     </button>
                 </div>
                 <div style={styles.footerNote}>
-                    Step-by-step logic powered by Py Compiler X AI
+                    Step-by-step logic powered by Sergio Ramos AI
                 </div>
             </div>
         </div>
